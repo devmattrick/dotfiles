@@ -126,8 +126,16 @@ if command -v fnm >/dev/null 2>&1; then
   eval "$(fnm env --use-on-cd --shell zsh)"
 fi
 
-# Alias for running claude in a tmp directory
-alias claude-tmp='(cd $(mktemp -d /tmp/claude-XXXXXX) && claude)'
+# Run claude in a new tmp directory, pre-trusted so the trust prompt is skipped
+claude-tmp() {
+  local tmp_dir claude_config="$HOME/.claude.json"
+  tmp_dir=$(mktemp -d /tmp/claude-XXXXXX) || return 1
+  jq --arg project_path "$tmp_dir" \
+    '.projects[$project_path].hasTrustDialogAccepted = true' \
+    "$claude_config" > "$claude_config.tmp" || return 1
+  mv "$claude_config.tmp" "$claude_config"
+  (cd "$tmp_dir" && claude "$@")
+}
 
 # Alias for docker compose
 alias dc='docker compose'
